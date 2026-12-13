@@ -30,10 +30,18 @@ Expected behavior: dry run logs a reset decision without modifying state. Apply 
 
 ## Tradeoffs and limitations
 - In-memory failure and cooldown state is deliberately simple; it does not coordinate multiple watchdog processes.
-- Loopback-only targeting and disabled redirects constrain the demo scope. Run only against your own local CloudPulse instance.
+- Loopback-only targeting, disabled environment proxies and disabled redirects constrain the demo scope. Run only against your own local CloudPulse instance.
 - A single HTTP health signal is not enough to identify root causes. An upstream dependency failure can look like an application failure.
 - This is a simulation, not a production AWS deployment. No measured uptime or cost savings are claimed.
 - Production candidate: CloudWatch alarms -> EventBridge -> Lambda or Systems Manager Automation, with IAM least privilege, DynamoDB conditional writes for distributed deduplication and cooldown, audit records, and manual escalation. Compare against native ECS health checks and replacement before adding custom automation.
 
 ## Acceptance criteria
-Three consecutive 503 checks trigger a proposed reset; a healthy response clears the streak; cooldown limits repeated attempts; dry-run never posts a reset; failed recovery remains visible in logs. Unit tests cover these decisions with mocked HTTP responses. Live integration and cloud deployment are separate validation tasks.
+Three consecutive 503 checks trigger a proposed reset; a healthy response clears the streak; cooldown limits repeated attempts; dry-run never posts a reset; failed recovery remains visible in logs. Unit tests cover policy decisions with mocked HTTP responses; integration tests exercise the actual FastAPI app over loopback TCP. Cloud deployment is a separate validation task.
+
+## Repeatable verification
+Run `python -m unittest -v test_watchdog test_watchdog_integration` after installing dependencies. The integration suite starts and stops its own server on an ephemeral port; no external network or AWS credentials are needed. GitHub Actions runs this suite on pull requests to main and pushes to main.
+
+Local verification on 2026-12-13: all six unit and three integration tests passed under Python 3.13.5, FastAPI 0.128.2 and Uvicorn 0.48.0 (the available sandbox versions, not the repository's exact dependency pins). CI must separately verify installation of the pinned requirements. No live AWS deployment has been performed.
+
+## AWS deployment readiness gate
+Before a real deployment, review a Terraform plan for an ECS service with health checks, private service networking as appropriate, ECR image publishing, minimal execution-role permissions and bounded log retention. Keep demo endpoints disabled in any shared environment. Prefer native ECS task replacement for unhealthy tasks; only introduce custom remediation when evidence shows that it solves a distinct operational need. Require an approved budget, a configured AWS account and region, a rollback and teardown plan, and a deployment smoke test. Do not apply infrastructure solely to demonstrate this lab without cost approval.

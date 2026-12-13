@@ -4,7 +4,7 @@ import json
 import time
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
 @dataclass
@@ -42,8 +42,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def request_status(port: int, path: str, method: str = "GET") -> int | None:
-    # Hard-coded loopback and no redirects: never reset a remote service.
-    opener = build_opener(NoRedirect())
+    # Hard-coded loopback, no proxies or redirects: never reset a remote service.
+    opener = build_opener(ProxyHandler({}), NoRedirect())
     request = Request(f"http://127.0.0.1:{port}{path}", method=method)
     try:
         with opener.open(request, timeout=2) as response:

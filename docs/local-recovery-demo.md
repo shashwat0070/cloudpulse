@@ -45,3 +45,10 @@ Local verification on 2026-12-13: all six unit and three integration tests passe
 
 ## AWS deployment readiness gate
 Before a real deployment, review a Terraform plan for an ECS service with health checks, private service networking as appropriate, ECR image publishing, minimal execution-role permissions and bounded log retention. Keep demo endpoints disabled in any shared environment. Prefer native ECS task replacement for unhealthy tasks; only introduce custom remediation when evidence shows that it solves a distinct operational need. Require an approved budget, a configured AWS account and region, a rollback and teardown plan, and a deployment smoke test. Do not apply infrastructure solely to demonstrate this lab without cost approval.
+
+## Container release candidate
+Run `bash scripts/container-smoke.sh` on a Docker-enabled machine. The script builds the image, binds an ephemeral loopback port, runs with a read-only root filesystem and dropped capabilities, verifies HTTP health, checks both demo endpoints return 404, verifies the runtime UID, and removes its test container on exit. The image intentionally excludes the local watchdog and test files. The base image tag is not digest-pinned; pin it after reviewing the target release and scan the resulting image before deployment.
+
+The previous PR CI run (49091164851) completed successfully, including dependency installation and unit/HTTP integration tests. The new container smoke job is a separate validation gate; Docker is unavailable in the authoring environment, so do not infer a successful container build until that job completes.
+
+For ECS, configure an explicit container health check and keep demo mode off. The local watchdog is a teaching aid, not a production sidecar; ECS can replace unhealthy tasks without exposing a reset endpoint.

@@ -47,3 +47,5 @@ jobs:
           terraform_version: '1.9.8'
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+
+      - run: terraform test -no-color
